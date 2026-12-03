@@ -2,13 +2,26 @@
 MLBSL Pro - ISP Branch, Vendor & Invoice Management
 Django settings.
 """
+import os
 from pathlib import Path
+
+import dj_database_url
 from django.contrib.messages import constants as messages
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "django-insecure-mlbsl-pro-change-me-in-production"
-DEBUG = True
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+
+SECRET_KEY = os.environ.get("SECRET_KEY")
+if not SECRET_KEY:
+    if IS_VERCEL:
+        raise ImproperlyConfigured("Set SECRET_KEY in the Vercel project environment.")
+    SECRET_KEY = "django-insecure-mlbsl-pro-change-me-in-production"
+
+DEBUG = os.environ.get("DEBUG", "false" if IS_VERCEL else "true").lower() in {
+    "1", "true", "yes",
+}
 ALLOWED_HOSTS = ["*"]
 
 INSTALLED_APPS = [
@@ -53,12 +66,25 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+DATABASE_URL = os.environ.get("DATABASE_URL")
+if IS_VERCEL and not DATABASE_URL:
+    raise ImproperlyConfigured("Set DATABASE_URL to a persistent database in Vercel.")
+
+if DATABASE_URL:
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=0,
+            ssl_require=not DEBUG,
+        ),
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        },
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

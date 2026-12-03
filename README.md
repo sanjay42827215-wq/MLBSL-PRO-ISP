@@ -22,6 +22,20 @@ python manage.py runserver            # http://127.0.0.1:8000
 
 > `seed_demo --clear` re-seeds from scratch, `--user` / `--password` change the admin login.
 
+## Vercel deployment
+
+SQLite is used for local development only; Vercel's function filesystem is not a
+persistent database. Configure a managed PostgreSQL database and set these
+environment variables in the Vercel project:
+
+* `DATABASE_URL` — the database provider's PostgreSQL connection URL
+* `SECRET_KEY` — a long, randomly generated Django secret
+* `DEBUG` — `false`
+
+Run `python manage.py migrate` against that same database before using the app,
+then create an admin user with `python manage.py createsuperuser`. The app will
+keep using local SQLite when `DATABASE_URL` is unset outside Vercel.
+
 ---
 
 ## Features
