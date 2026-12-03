@@ -1,0 +1,60 @@
+{% extends "vendor/base.html" %}
+{% load humanize %}
+
+{% block title %}Branches{% endblock %}
+{% block heading %}Branches{% endblock %}
+
+{% block content %}
+<div class="page-actions no-print">
+  <a class="btn btn-success" href="{% url 'vendor:branch_create' %}">+ Add Branch</a>
+  <span class="spacer"></span>
+  <form method="get" class="toolbar">
+    <input class="form-control" style="width:230px" type="text" name="q" value="{{ filters.q }}" placeholder="Search branch / code">
+    <button class="btn btn-outline" type="submit">Search</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><h2>All Branches</h2><div class="sub">{{ rows|length }} branch{{ rows|length|pluralize }} on record</div></div>
+  </div>
+  <div class="card-body tight">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="col-sn">S.N</th><th>Code</th><th>Branch Name</th>
+            <th>Address</th><th>Phone</th><th class="num">Invoices</th>
+            <th>Status</th><th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in rows %}
+          <tr>
+            <td class="col-sn">{{ forloop.counter }}</td>
+            <td><span class="badge badge-blue">{{ b.code }}</span></td>
+            <td class="row-link">{{ b.name }}</td>
+            <td class="muted">{{ b.address|default:"—" }}</td>
+            <td class="muted">{{ b.phone|default:"—" }}</td>
+            <td class="num">{{ b.n }}</td>
+            <td>{% if b.is_active %}<span class="badge badge-green">Active</span>
+                {% else %}<span class="badge badge-red">Inactive</span>{% endif %}</td>
+            <td class="no-print">
+              <div class="actions">
+                <a class="btn btn-outline btn-sm" href="{% url 'vendor:branch_update' b.pk %}">Edit</a>
+                <a class="btn btn-outline btn-sm" data-confirm="Delete branch {{ b.name }}?"
+                   href="{% url 'vendor:branch_delete' b.pk %}">Del</a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8"><div class="empty"><div class="big">⌂</div>
+            <p>No branches yet.</p>
+            <a class="btn" href="{% url 'vendor:branch_create' %}">Add first branch</a></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

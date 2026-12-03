@@ -1,0 +1,331 @@
+{% extends "vendor/base.html" %}
+
+{% block title %}Help &amp; Docs{% endblock %}
+{% block heading %}Help &amp; Docs{% endblock %}
+
+{% block content %}
+
+<div class="page-actions no-print">
+  <a class="btn btn-outline" href="/">← Dashboard</a>
+  <span class="spacer"></span>
+  <span class="badge badge-blue">MLBSL Pro · v1.0</span>
+</div>
+
+<!-- ============================ 1. START ============================ -->
+<div class="card">
+  <div class="card-head">
+    <div><h2>1 · Getting started</h2>
+      <div class="sub">What this system is and how to move around</div></div>
+  </div>
+  <div class="card-body">
+    <p style="margin-top:0">
+      <b>MLBSL Pro</b> is the ISP <b>Branch, Vendor &amp; Invoice Management</b> system.
+      Everything is entered through the <b>Invoice Register</b>, reviewed on the
+      <b>Dashboard</b>, summarised in the <b>Quarterly Report</b>, and supported by
+      <b>Branches / Vendors / Vendor Types</b> and the <b>Documents</b> library.
+    </p>
+
+    <table class="table">
+      <thead><tr><th>Menu</th><th>What you do there</th></tr></thead>
+      <tbody>
+        <tr><td><b>Dashboard</b></td>
+            <td>KPIs for the selected fiscal year — entries, billed, paid, balance — plus quarter cards, branch bars and the latest entries.</td></tr>
+        <tr><td><b>Invoice Register</b></td>
+            <td>The main list. Add / edit / delete entries, filter by year, quarter, branch, vendor type, dates and search, export to CSV.</td></tr>
+        <tr><td><b>Quarterly Report</b></td>
+            <td>Quarter, branch, vendor-type and pay-frequency summaries, a vendor-wise statement, print/PDF and CSV.</td></tr>
+        <tr><td><b>Documents</b></td>
+            <td>Upload contracts, licences, scanned bills and certificates — linked to a branch or vendor, filterable by fiscal year and type.</td></tr>
+        <tr><td><b>Documents Report</b></td>
+            <td>Storage &amp; counts by document type, branch, vendor, fiscal year and upload year — with print/PDF and CSV export.</td></tr>
+        <tr><td><b>Branches / Vendors / Vendor Types</b></td>
+            <td>Master data. Create and maintain the entries used by the register.</td></tr>
+        <tr><td><b>Help &amp; Docs</b></td>
+            <td>This page.</td></tr>
+        <tr><td><b>Django Admin</b></td>
+            <td>Power-user backend at <code>/admin/</code> — same login.</td></tr>
+      </tbody>
+    </table>
+
+    <p class="section-title" style="margin-top:18px">Top-right controls</p>
+    <div class="grid grid-3">
+      <div class="quarter-card">
+        <div class="qc-name">◐ THEME</div>
+        <div class="qc-meta">Toggles light / dark mode. Your choice is remembered, and the system follows your OS setting the first time.</div>
+      </div>
+      <div class="quarter-card">
+        <div class="qc-name">DATE MODE</div>
+        <div class="qc-meta">Cycles <b>BS + AD → BS only → AD only</b> for every date shown in the tables.</div>
+      </div>
+      <div class="quarter-card">
+        <div class="qc-name">☰ SIDEBAR</div>
+        <div class="qc-meta">Collapses the menu on small screens; the state is remembered too.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 2. FIELDS ============================ -->
+<div class="card">
+  <div class="card-head">
+    <div><h2>2 · Invoice entry — field reference</h2>
+      <div class="sub">Add / edit forms in the Invoice Register</div></div>
+    <a class="btn btn-sm no-print" href="{% url 'vendor:invoice_create' %}">+ Add entry</a>
+  </div>
+  <div class="card-body tight">
+    <table class="table">
+      <thead><tr><th style="width:210px">Field</th><th>What it means / rules</th></tr></thead>
+      <tbody>
+        <tr><td><b>Branch</b></td><td>The ISP office that booked the expense. Required.</td></tr>
+        <tr><td><b>Vendor Type</b></td><td>Filter control only — it narrows the vendor list (e.g. Bandwidth, Rent, Maintenance).</td></tr>
+        <tr><td><b>Vendor Name</b></td><td>The supplier being paid. Required.</td></tr>
+        <tr><td><b>From / To</b></td><td>Service period, entered in the <b>Nepali (BS) calendar</b>. <b>To</b> auto-fills to the end of the selected BS month. Required.</td></tr>
+        <tr><td><b>Quarter Entry</b></td><td>Auto-set from the <b>From</b> date (see §4). You can override it.</td></tr>
+        <tr><td><b>Pay Frequency</b></td><td>
+          {% for code, label in frequencies %}<span class="badge">{{ label }}</span> {% endfor %}
+        </td></tr>
+        <tr><td><b>Amount</b></td><td>Invoiced amount (decimal, 2 places).</td></tr>
+        <tr><td><b>Invoice No</b></td><td>Your vendor's invoice number — searchable.</td></tr>
+        <tr><td><b>Pay Date From → To</b></td><td>The payment window, in BS. Shown in the register as one "Pay Date" column.</td></tr>
+        <tr><td><b>Pay Amount</b></td><td>How much was actually paid. <b>Balance = Amount − Pay Amount</b>; status becomes <span class="badge badge-green">Paid</span> <span class="badge badge-amber">Partial</span> or <span class="badge badge-red">Unpaid</span>.</td></tr>
+        <tr><td><b>Upload Invoice</b></td><td>Scanned invoice (PDF/image). Stored in <code>media/invoices/&lt;year&gt;/</code>, opened from the register's 📎 link.</td></tr>
+        <tr><td><b>Remark</b></td><td>Free note shown in the register and used by search.</td></tr>
+        <tr><td><b>Fiscal Year (FY)</b></td><td>Derived automatically from the <b>From</b> date — never typed.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ============================ 3. FILTERS ============================ -->
+<div class="card">
+  <div class="card-head">
+    <div><h2>3 · Filters &amp; the register</h2>
+      <div class="sub">Same filter bar on the Invoice Register and (partly) on the Report</div></div>
+  </div>
+  <div class="card-body">
+    <div class="grid grid-2">
+      <div>
+        <p class="section-title">Available filters</p>
+        <table class="table">
+          <tbody>
+            <tr><td style="width:150px"><b>Filter Year</b></td>
+                <td>Fiscal year label (e.g. <code>2083/84</code>). “All Years” shows everything.</td></tr>
+            <tr><td><b>Quarter</b></td><td>Q1–Q4 of the selected FY.</td></tr>
+            <tr><td><b>Branch</b></td><td>Single branch.</td></tr>
+            <tr><td><b>Vendor Type</b></td><td>All invoices of one vendor category.</td></tr>
+            <tr><td><b>Vendor</b></td><td>One supplier's statements.</td></tr>
+            <tr><td><b>Search</b></td><td>Vendor name, invoice no, branch or remark.</td></tr>
+            <tr><td><b>Period From / To</b></td><td>Service-period window (on <b>From</b> date).</td></tr>
+            <tr><td><b>Pay Date From / To</b></td><td>Payment window (on <b>Pay Date From</b>).</td></tr>
+            <tr><td><b>Status</b></td><td>Paid / Partial / Unpaid.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <p class="section-title">Handy actions</p>
+        <table class="table">
+          <tbody>
+            <tr><td style="width:150px"><b>⤓ Export CSV</b></td>
+                <td>Downloads the <i>currently filtered</i> rows with every column (FY, quarter, balance included).</td></tr>
+            <tr><td><b>◫ Quarterly Report</b></td><td>Carries your filters over to the report.</td></tr>
+            <tr><td><b>Reset</b></td><td>Clears every filter in one click.</td></tr>
+            <tr><td><b>Pagination</b></td><td>15 rows per page; filters are preserved while paging.</td></tr>
+            <tr><td><b>Summary strip</b></td>
+                <td>Records · Total Amount · Pay Amount · Balance for the current filter — always shown above the table.</td></tr>
+          </tbody>
+        </table>
+        <div class="alert alert-info" style="margin-top:14px">
+          💡 Tip: pick a fiscal year in the dashboard's top bar to switch the whole overview at once.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 4. NEPALI CALENDAR ============================ -->
+<div class="card">
+  <div class="card-head">
+    <div><h2>4 · Nepali (Bikram Sambat) calendar</h2>
+      <div class="sub">How dates are entered, stored and displayed</div></div>
+    <span class="badge badge-purple">Offline · 1990–2110 BS</span>
+  </div>
+  <div class="card-body">
+    <div class="grid grid-3">
+      <div class="quarter-card">
+        <div class="qc-name">ENTER</div>
+        <div class="qc-meta">Click the <b>🗓 button</b> next to any date field to open the Nepali calendar, or type directly as <b>yyyy-mm-dd</b> in BS and press Tab.</div>
+      </div>
+      <div class="quarter-card">
+        <div class="qc-name">AUTOMATIC</div>
+        <div class="qc-meta">The grey <b>AD:</b> line under the field shows the Gregorian equivalent live, plus the fiscal year and quarter for the From date.</div>
+      </div>
+      <div class="quarter-card">
+        <div class="qc-name">DISPLAY</div>
+        <div class="qc-meta">Tables show both dates. Use <b>Date: BS + AD / BS only / AD only</b> in the top bar to switch.</div>
+      </div>
+    </div>
+
+    <p class="section-title" style="margin-top:18px">Technical notes</p>
+    <ul style="color:var(--text-2); line-height:1.75; margin:0; padding-left:20px">
+      <li>Dates are stored as Gregorian <code>DateField</code>s — sorting, filtering and reporting stay standard.</li>
+      <li>The BS ⇄ AD conversion table lives in <code>static/vendor/js/bs-data.js</code>, generated by
+        <code>python manage.py generate_bs_calendar</code> (source: the <code>bikram-sambat</code> package, 1901–2199 BS available).</li>
+      <li>Server-side display uses <code>vendor/nepali.py</code> (<code>to_bs()</code>, <code>bs_format()</code>).</li>
+      <li>Today's date is shown in Nepali in the sidebar: <b>आजको मिति (BS)</b>.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================ 5. FY & QUARTERS ============================ -->
+<div class="card">
+  <div class="card-head">
+    <div><h2>5 · Fiscal year &amp; quarters</h2>
+      <div class="sub">Both are derived from the “From” date — you never type them</div></div>
+  </div>
+  <div class="card-body">
+    <p style="margin-top:0">
+      The Nepali fiscal year runs <b>Baisakh 1 → Chaitra end</b> inside the same BS year:
+      <b>2083-04-14 → 2027-03</b> is fiscal year <b>2083/84</b>.
+    </p>
+    <table class="table">
+      <thead><tr><th>Quarter</th><th>BS months</th><th>Approx. AD</th><th>Typical use</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge badge-blue">Q1</span></td><td>Baisakh – Ashar</td><td>mid-Apr → mid-Jul</td><td>Annual contracts renew in Baisakh</td></tr>
+        <tr><td><span class="badge badge-green">Q2</span></td><td>Shrawan – Ashwin</td><td>mid-Jul → mid-Oct</td><td>Monsoon maintenance</td></tr>
+        <tr><td><span class="badge badge-amber">Q3</span></td><td>Kartik – Poush</td><td>mid-Oct → mid-Jan</td><td>Festive season load</td></tr>
+        <tr><td><span class="badge badge-red">Q4</span></td><td>Magh – Chaitra</td><td>mid-Jan → mid-Mar</td><td>Year-end reconciliation</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="font-size:13px; margin-bottom:0">
+      The dashboard and report highlight the <b>current</b> quarter. Overrides made on an entry are kept exactly as you set them.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 6. REPORT ============================ -->
+<div class="card">
+  <div class="card-head">
+    <div><h2>6 · Quarterly report, print &amp; export</h2>
+      <div class="sub">URL: <code>/report/?year=2083/84&amp;quarter=Q1</code></div></div>
+    <a class="btn btn-sm no-print" href="{% url 'vendor:report' %}">Open report</a>
+  </div>
+  <div class="card-body">
+    <div class="grid grid-2">
+      <div>
+        <p class="section-title">What it contains</p>
+        <ul style="color:var(--text-2); line-height:1.8; margin:0; padding-left:20px">
+          <li>Headline KPIs: entries, billed, paid, balance, paid %</li>
+          <li>Quarter cards for the selected fiscal year</li>
+          <li>Branch totals · Vendor-type totals · Pay-frequency totals</li>
+          <li>Vendor-wise statement (amount, paid, balance, paid %)</li>
+          <li>Full detail table of the filtered register</li>
+        </ul>
+      </div>
+      <div>
+        <p class="section-title">Output</p>
+        <ul style="color:var(--text-2); line-height:1.8; margin:0; padding-left:20px">
+          <li><b>🖨 Print / Save as PDF</b> — opens a clean print layout</li>
+          <li><b>⤓ Export CSV</b> — the same filter, spreadsheet-ready</li>
+          <li>The report defaults to the running fiscal year; every filter is reflected in the URL, so links are shareable</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 7. DOCUMENTS ============================ -->
+<div class="card">
+  <div class="card-head">
+    <div><h2>7 · Documents library</h2>
+      <div class="sub">Upload, organise and retrieve supporting files</div></div>
+    <a class="btn btn-sm no-print" href="{% url 'vendor:document_list' %}">Open documents</a>
+  </div>
+  <div class="card-body">
+    <div class="grid grid-2">
+      <div>
+        <p class="section-title">Categories</p>
+        <p>
+          {% for code, label in doc_types %}
+          <span class="badge badge-purple">{{ label }}</span>
+          {% endfor %}
+        </p>
+        <p class="section-title" style="margin-top:16px">Rules</p>
+        <ul style="color:var(--text-2); line-height:1.8; margin:0; padding-left:20px">
+          <li>A document must be linked to <b>at least one Branch or Vendor</b></li>
+          <li><b>Document Date</b> is optional; when set, the fiscal year is derived from it</li>
+          <li>Files are stored in <code>media/documents/&lt;year&gt;/</code> and opened in a new tab</li>
+          <li>Filters: fiscal year, doc type, branch, vendor, date range (BS) and keyword</li>
+          <li>Uploads are tracked with <b>uploaded by</b> and <b>uploaded at</b></li>
+        </ul>
+      </div>
+      <div>
+        <p class="section-title">Typical documents</p>
+        <table class="table">
+          <tbody>
+            <tr><td>Bandwidth / IP transit agreements</td></tr>
+            <tr><td>Office rent contracts &amp; renewals</td></tr>
+            <tr><td>PAN / VAT certificates of vendors</td></tr>
+            <tr><td>Scanned invoices &amp; payment vouchers</td></tr>
+            <tr><td>NTA licences, AMC certificates, memos</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="section-title" style="margin-top:18px">Documents report &amp; export</p>
+    <table class="table">
+      <thead><tr><th style="width:260px">Screen</th><th>What it gives you</th></tr></thead>
+      <tbody>
+        <tr><td><b>Documents Report</b><br><code>/documents/report/</code></td>
+            <td>KPIs (documents, storage, vendors/branches covered) · counts and file size by <b>document type</b>,
+                <b>branch</b>, <b>vendor</b>, <b>fiscal year</b> and <b>upload year</b> · full detail table.
+                Same filters as the library; the fiscal-year rows are clickable.</td></tr>
+        <tr><td><b>🖨 Print / PDF</b><br><code>/documents/report/?print=1</code></td>
+            <td>Clean print layout (type &amp; FY summaries + detail) for printing or saving as PDF.</td></tr>
+        <tr><td><b>⤓ Export CSV</b><br><code>/documents/export/</code></td>
+            <td>The current filter as a spreadsheet — title, type, branch, vendor, date (AD + BS), FY,
+                description, file, size, uploader, timestamp and the file link.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ============================ 8. TECH / FAQ ============================ -->
+<div class="card">
+  <div class="card-head">
+    <div><h2>8 · Files, commands &amp; troubleshooting</h2>
+      <div class="sub">For whoever maintains the installation</div></div>
+  </div>
+  <div class="card-body">
+    <table class="table">
+      <thead><tr><th style="width:330px">Command / path</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>python manage.py runserver</code></td><td>Start the app → <code>http://127.0.0.1:8000</code></td></tr>
+        <tr><td><code>python manage.py migrate</code></td><td>Create/upgrade the SQLite database</td></tr>
+        <tr><td><code>python manage.py generate_bs_calendar</code></td><td>Rebuild the offline Nepali calendar table</td></tr>
+        <tr><td><code>python manage.py seed_demo --clear</code></td><td>Reset demo branches/vendors/invoices</td></tr>
+        <tr><td><code>python manage.py test vendor</code></td><td>Run the automated test suite</td></tr>
+        <tr><td><code>db.sqlite3</code></td><td>All data lives here</td></tr>
+        <tr><td><code>media/</code></td><td>Uploaded invoices (<code>invoices/</code>) and documents (<code>documents/</code>)</td></tr>
+        <tr><td><code>static/vendor/</code></td><td>CSS theme, theme.js, bs-calendar.js, bs-data.js</td></tr>
+      </tbody>
+    </table>
+
+    <p class="section-title" style="margin-top:18px">FAQ</p>
+    <table class="table">
+      <tbody>
+        <tr><td style="width:280px"><b>The date won't type in</b></td>
+            <td>Format must be BS <code>yyyy-mm-dd</code> (or use 🗓). The red hint under the field shows the AD value.</td></tr>
+        <tr><td><b>Quarter looks wrong</b></td>
+            <td>It follows the <b>From</b> date — change the date and the quarter updates (unless you set it manually afterwards).</td></tr>
+        <tr><td><b>Can't delete a branch/vendor</b></td>
+            <td>It still has invoices or documents; remove or reassign them first (protection prevents orphaned records).</td></tr>
+        <tr><td><b>Invoice file won't open</b></td>
+            <td>Check it exists in <code>media/invoices/&lt;year&gt;/</code>; the dev server serves it at <code>/media/...</code>.</td></tr>
+        <tr><td><b>Need another admin user</b></td>
+            <td><code>python manage.py createsuperuser</code> or Django Admin → Users.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "vendor/base.html" %}
+{% load humanize %}
+
+{% block title %}Documents Report · FY {{ filters.year|default:"All" }}{% endblock %}
+{% block heading %}Documents Report · FY {{ filters.year|default:"All" }}{% endblock %}
+
+{% block content %}
+<div class="page-actions no-print">
+  <button class="btn" data-print>🖨 Print / Save as PDF</button>
+  <a class="btn btn-outline" href="{% url 'vendor:document_report' %}?{{ request.GET.urlencode|cut:'&amp;print=1' }}">← Back to report</a>
+  <a class="btn btn-outline" href="{% url 'vendor:document_export' %}?{{ request.GET.urlencode|cut:'&amp;print=1' }}">⤓ Export CSV</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div style="display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap">
+      <div>
+        <h2>MLBSL Pro · ISP Management</h2>
+        <p class="muted" style="margin:6px 0 0">
+          Documents Report
+          — FY {{ filters.year|default:"All years" }}
+          {% if filters.doc_type %} · {{ filters.doc_type }}{% endif %}
+          {% if filters.branch %} · Branch filter active{% endif %}
+          {% if filters.vendor %} · Vendor filter active{% endif %}
+        </p>
+      </div>
+      <div class="right">
+        <div><span class="muted">Generated:</span> <b>{{ today_bs }}</b> (BS)</div>
+        <div><span class="muted">By:</span> <b>{{ user.username }}</b></div>
+      </div>
+    </div>
+
+    <div class="summary-strip" style="margin-top:16px; border:1px solid var(--border); border-radius:12px">
+      <div class="item"><span>Documents</span><b>{{ count }}</b></div>
+      <div class="item"><span>Storage</span><b>{{ total_size }}</b></div>
+      <div class="item"><span>Vendors</span><b>{{ vendors_covered }}</b></div>
+      <div class="item"><span>Branches</span><b>{{ branches_covered }}</b></div>
+      <div class="item"><span>Unlinked</span><b>{{ unlinked }}</b></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div><h2>By Document Type</h2>
+      <div class="sub">Count and storage per category</div></div></div>
+    <div class="card-body tight">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Doc Type</th><th class="num">Documents</th><th class="num">Size</th></tr></thead>
+          <tbody>
+            {% for row in type_rows %}
+            <tr>
+              <td>{{ row.label }}</td>
+              <td class="num">{{ row.n }}</td>
+              <td class="num">{{ row.size|filesizeformat }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h2>By Fiscal Year</h2>
+      <div class="sub">Derived from the document date</div></div></div>
+    <div class="card-body tight">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Fiscal Year</th><th class="num">Documents</th><th class="num">Size</th></tr></thead>
+          <tbody>
+            {% for row in year_rows %}
+            <tr>
+              <td>{{ row.name }} BS</td>
+              <td class="num">{{ row.n }}</td>
+              <td class="num">{{ row.size|filesizeformat }}</td>
+            </tr>
+            {% empty %}<tr><td colspan="3" class="muted">No dated documents.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>Document Detail</h2>
+    <div class="sub">Max 300 rows — use CSV for the complete list</div></div></div>
+  <div class="card-body tight">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="col-sn">S.N</th>
+            <th>Title</th>
+            <th>Doc Type</th>
+            <th>Branch / Vendor</th>
+            <th>Doc Date</th>
+            <th>FY</th>
+            <th>Size</th>
+            <th>Uploaded By</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for doc in rows %}
+          <tr>
+            <td class="col-sn">{{ forloop.counter }}</td>
+            <td>{{ doc.title }}</td>
+            <td>{{ doc.get_doc_type_display }}</td>
+            <td class="nowrap">
+              {{ doc.vendor.name|default:"" }}{{ doc.branch.code|default:"" }}
+              {% if not doc.vendor and not doc.branch %}—{% endif %}
+            </td>
+            <td class="nowrap">
+              {% if doc.doc_date %}{{ doc.doc_date_bs }} <span class="muted">({{ doc.doc_date|date:"Y-m-d" }})</span>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ doc.fiscal_year|default:"—" }}</td>
+            <td class="nowrap">{{ doc.file.size|filesizeformat }}</td>
+            <td>{{ doc.uploaded_by.username|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="muted">No documents match this selection.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

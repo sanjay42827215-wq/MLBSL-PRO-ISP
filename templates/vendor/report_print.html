@@ -1,0 +1,121 @@
+{% extends "vendor/base.html" %}
+{% load humanize %}
+{% load vendor_extras %}
+
+{% block title %}Report · FY {{ filters.year }}{% endblock %}
+{% block heading %}Quarterly Report · FY {{ filters.year }}{% endblock %}
+
+{% block content %}
+<div class="page-actions no-print">
+  <button class="btn" data-print>🖨 Print / Save as PDF</button>
+  <a class="btn btn-outline" href="{% url 'vendor:report' %}?{{ request.GET.urlencode|cut:'&amp;print=1' }}">← Back to report</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div style="display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap">
+      <div>
+        <h2>MLBSL Pro · ISP Management</h2>
+        <p class="muted" style="margin:6px 0 0">
+          Branch, Vendor &amp; Invoice Report — FY {{ filters.year }}
+          {% if filters.quarter %} · {{ filters.quarter }}{% endif %}
+          {% if filters.branch %} · Branch filter active{% endif %}
+        </p>
+      </div>
+      <div class="right">
+        <div><span class="muted">Generated:</span> <b>{{ today_bs }}</b> (BS)</div>
+        <div><span class="muted">By:</span> <b>{{ user.username }}</b></div>
+      </div>
+    </div>
+
+    <div class="summary-strip" style="margin-top:16px; border:1px solid var(--border); border-radius:12px">
+      <div class="item"><span>Entries</span><b>{{ totals.count }}</b></div>
+      <div class="item"><span>Total Amount</span><b>र {{ totals.amount|floatformat:2|intcomma }}</b></div>
+      <div class="item"><span>Pay Amount</span><b>र {{ totals.paid|floatformat:2|intcomma }}</b></div>
+      <div class="item"><span>Balance</span><b>र {{ totals.balance|floatformat:2|intcomma }}</b></div>
+      <div class="item"><span>Paid %</span><b>{{ totals.paid|percentage_of:totals.amount }}</b></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>Quarter Summary</h2>
+    <div class="sub">FY {{ filters.year }}</div></div></div>
+  <div class="card-body">
+    <div class="quarter-grid">
+      {% for q in by_quarter %}
+      <div class="quarter-card">
+        <div class="qc-name">{{ q.quarter }} · {{ q.n }} entries</div>
+        <div class="qc-amt">र {{ q.amount|floatformat:2|intcomma }}</div>
+        <div class="qc-meta">Paid र {{ q.paid|floatformat:2|intcomma }} · {{ q.paid|percentage_of:q.amount }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>Branch / Vendor Type Totals</h2></div></div>
+  <div class="card-body tight">
+    <table class="table">
+      <thead><tr><th>Branch</th><th class="num">Entries</th><th class="num">Amount</th>
+        <th class="num">Paid</th><th class="num">Balance</th></tr></thead>
+      <tbody>
+        {% for row in by_branch %}
+        <tr>
+          <td>{{ row.branch__name }}</td>
+          <td class="num">{{ row.n }}</td>
+          <td class="num">{{ row.amount|floatformat:2|intcomma }}</td>
+          <td class="num">{{ row.paid|floatformat:2|intcomma }}</td>
+          <td class="num">{{ row.amount|subtract:row.paid|floatformat:2|intcomma }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <thead><tr><th>Vendor Type</th><th class="num">Entries</th><th class="num">Amount</th>
+        <th class="num">Paid</th><th class="num">Balance</th></tr></thead>
+      <tbody>
+        {% for row in by_vendor_type %}
+        <tr>
+          <td>{{ row.vendor__vendor_type__name|default:"—" }}</td>
+          <td class="num">{{ row.n }}</td>
+          <td class="num">{{ row.amount|floatformat:2|intcomma }}</td>
+          <td class="num">{{ row.paid|floatformat:2|intcomma }}</td>
+          <td class="num">{{ row.amount|subtract:row.paid|floatformat:2|intcomma }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>Detail</h2><div class="sub">{{ rows|length }} entries</div></div></div>
+  <div class="card-body tight">
+    <table class="table">
+      <thead>
+        <tr>
+          <th class="col-sn">S.N</th><th>Branch</th><th>Vendor Type</th><th>Vendor</th>
+          <th>From</th><th>To</th><th>Invoice No</th>
+          <th class="num">Amount</th><th class="num">Paid</th><th>Qtr</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in rows %}
+        <tr>
+          <td class="col-sn">{{ forloop.counter }}</td>
+          <td>{{ inv.branch.name }}</td>
+          <td>{{ inv.vendor.vendor_type.name }}</td>
+          <td>{{ inv.vendor.name }}</td>
+          <td class="nowrap">{{ inv.from_date_bs }}</td>
+          <td class="nowrap">{{ inv.to_date_bs }}</td>
+          <td>{{ inv.invoice_no|default:"—" }}</td>
+          <td class="num">{{ inv.amount|floatformat:2|intcomma }}</td>
+          <td class="num">{{ inv.pay_amount|floatformat:2|intcomma }}</td>
+          <td>{{ inv.quarter }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

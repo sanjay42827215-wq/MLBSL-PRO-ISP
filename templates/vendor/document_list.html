@@ -1,0 +1,172 @@
+{% extends "vendor/base.html" %}
+{% load humanize %}
+
+{% block title %}Documents{% endblock %}
+{% block heading %}Documents{% endblock %}
+
+{% block content %}
+<div class="page-actions no-print">
+  <a class="btn btn-success" href="{% url 'vendor:document_create' %}">+ Upload Document</a>
+  <span class="spacer"></span>
+  <span class="muted" style="font-size:12.5px">Contracts · Licences · Scanned bills · Certificates</span>
+</div>
+
+<div class="card no-print">
+  <div class="card-head">
+    <div>
+      <h2>Filters</h2>
+      <div class="sub">By fiscal year, document type, branch, vendor, date range or keyword</div>
+    </div>
+    <span class="badge badge-blue">Today: {{ today_bs }}</span>
+  </div>
+  <div class="card-body">
+    <form class="filters" method="get" action="">
+      <input type="hidden" name="page" value="1">
+
+      <div class="field">
+        <label for="d_year">Filter Year</label>
+        <select name="year" id="d_year" class="form-control">
+          <option value="">All Years</option>
+          {% for y in years %}
+          <option value="{{ y }}" {% if filters.year == y %}selected{% endif %}>{{ y }} BS</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="d_type">Doc Type</label>
+        <select name="doc_type" id="d_type" class="form-control">
+          <option value="">All Types</option>
+          {% for code, label in doc_types %}
+          <option value="{{ code }}" {% if filters.doc_type == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="d_branch">Branch</label>
+        <select name="branch" id="d_branch" class="form-control">
+          <option value="">All Branches</option>
+          {% for b in branches %}
+          <option value="{{ b.pk }}" {% if filters.branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="d_vendor">Vendor</label>
+        <select name="vendor" id="d_vendor" class="form-control">
+          <option value="">All Vendors</option>
+          {% for v in vendor_list %}
+          <option value="{{ v.pk }}" {% if filters.vendor == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field wide">
+        <label for="d_q">Search</label>
+        <input type="text" name="q" id="d_q" class="form-control" value="{{ filters.q }}"
+               placeholder="Title, note, vendor, branch...">
+      </div>
+
+      <div class="field bs-field">
+        <input type="hidden" name="date_from" id="id_date_from" class="bs-date-value" value="{{ filters.date_from }}">
+        {% include "vendor/partials/bs_field.html" with label="Date From" field_id="id_date_from" value=filters.date_from only %}
+      </div>
+
+      <div class="field bs-field">
+        <input type="hidden" name="date_to" id="id_date_to" class="bs-date-value" value="{{ filters.date_to }}">
+        {% include "vendor/partials/bs_field.html" with label="Date To" field_id="id_date_to" value=filters.date_to only %}
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn" type="submit">Apply Filters</button>
+        <a class="btn btn-outline" href="{{ request.path }}">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h2>Document Library</h2>
+      <div class="sub">{{ count }} document{{ count|pluralize }} matching the current filters</div>
+    </div>
+    <div class="toolbar">
+      <span class="badge">FY {{ filters.year|default:"All" }}</span>
+      <span class="badge badge-purple">{{ filters.doc_type|default:"All types" }}</span>
+    </div>
+  </div>
+
+  <div class="card-body tight">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="col-sn">S.N</th>
+            <th>Title</th>
+            <th>Doc Type</th>
+            <th>Branch / Vendor</th>
+            <th>Doc Date</th>
+            <th>File</th>
+            <th>Size</th>
+            <th>Uploaded By</th>
+            <th>Uploaded At</th>
+            <th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for doc in rows %}
+          <tr>
+            <td class="col-sn">{{ start_index|add:forloop.counter }}</td>
+            <td>
+              <a class="row-link" href="{{ doc.file.url }}" target="_blank" rel="noopener">{{ doc.title }}</a>
+              <span class="bs-inline-block">{{ doc.description|truncatechars:60 }}</span>
+            </td>
+            <td><span class="badge badge-purple">{{ doc.get_doc_type_display }}</span></td>
+            <td class="nowrap">
+              {% if doc.vendor %}<span class="badge badge-blue">{{ doc.vendor.name }}</span>{% endif %}
+              {% if doc.branch %}<span class="badge">{{ doc.branch.code }}</span>{% endif %}
+              {% if not doc.vendor and not doc.branch %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td class="nowrap">
+              {% if doc.doc_date %}
+                <span class="ad-part">{{ doc.doc_date|date:"Y-m-d" }}</span>
+                <span class="bs-inline-block bs-part">{{ doc.doc_date_bs }}</span>
+                <span class="bs-inline-block">{{ doc.fiscal_year }}</span>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td>
+              <a class="file-link" href="{{ doc.file.url }}" target="_blank" rel="noopener">📎 Open</a>
+            </td>
+            <td class="muted nowrap">{{ doc.file.size|filesizeformat }}</td>
+            <td class="muted">{{ doc.uploaded_by.username|default:"—" }}</td>
+            <td class="muted nowrap">{{ doc.created_at|date:"Y-m-d H:i" }}</td>
+            <td class="no-print">
+              <div class="actions">
+                <a class="btn btn-outline btn-sm" href="{% url 'vendor:document_update' doc.pk %}">Edit</a>
+                <a class="btn btn-outline btn-sm" data-confirm="Delete document “{{ doc.title }}”?"
+                   href="{% url 'vendor:document_delete' doc.pk %}">Del</a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="10">
+              <div class="empty">
+                <div class="big">📎</div>
+                <p>No documents{% if filters.q or filters.year or filters.doc_type %} match the current filters{% else %} uploaded yet{% endif %}.</p>
+                <a class="btn" href="{% url 'vendor:document_create' %}">Upload first document</a>
+                &nbsp;<a class="btn btn-outline" href="{{ request.path }}">Clear filters</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "vendor/partials/pagination.html" %}
+  </div>
+</div>
+{% endblock %}

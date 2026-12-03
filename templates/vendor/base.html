@@ -1,0 +1,134 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}MLBSL Pro{% endblock %} · MLBSL Pro ISP</title>
+<script>
+  /* apply the stored theme before first paint (no flash) */
+  (function () {
+    try {
+      var t = localStorage.getItem('mlbsl-theme');
+      if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="{% static 'vendor/css/app.css' %}">
+</head>
+<body>
+{% if user.is_authenticated %}
+<div class="app-shell">
+
+  <!-- ============================ SIDEBAR ============================ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div class="brand-text">
+        <strong>MLBSL Pro</strong>
+        <span>ISP Management</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <p class="nav-label">Overview</p>
+      <a class="nav-link {% if page == 'dashboard' %}active{% endif %}" href="{% url 'vendor:dashboard' %}">
+        <span class="ni">▦</span> Dashboard</a>
+
+      <p class="nav-label">Register</p>
+      <a class="nav-link {% if page == 'invoices' %}active{% endif %}" href="{% url 'vendor:invoice_list' %}">
+        <span class="ni">▤</span> Invoice Register</a>
+      <a class="nav-link {% if page == 'report' %}active{% endif %}" href="{% url 'vendor:report' %}">
+        <span class="ni">◫</span> Quarterly Report</a>
+      <a class="nav-link {% if page == 'documents_report' %}active{% endif %}" href="{% url 'vendor:document_report' %}">
+        <span class="ni">◧</span> Documents Report</a>
+      <a class="nav-link {% if page == 'documents' %}active{% endif %}" href="{% url 'vendor:document_list' %}">
+        <span class="ni">📎</span> Documents</a>
+
+      <p class="nav-label">Master Data</p>
+      <a class="nav-link {% if page == 'branches' %}active{% endif %}" href="{% url 'vendor:branch_list' %}">
+        <span class="ni">⌂</span> Branches</a>
+      <a class="nav-link {% if page == 'vendors' %}active{% endif %}" href="{% url 'vendor:vendor_list' %}">
+        <span class="ni">◍</span> Vendors</a>
+      <a class="nav-link {% if page == 'vendor_types' %}active{% endif %}" href="{% url 'vendor:vendor_type_list' %}">
+        <span class="ni">⬚</span> Vendor Types</a>
+
+      <p class="nav-label">System</p>
+      <a class="nav-link {% if page == 'docs' %}active{% endif %}" href="{% url 'vendor:docs' %}">
+        <span class="ni">?</span> Help &amp; Docs</a>
+      <a class="nav-link" href="/admin/" target="_blank"><span class="ni">⚙</span> Django Admin</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="bs-today-card">
+        <span class="muted">आजको मिति (BS)</span>
+        <strong class="bs-today">{{ bs_today_ne }}</strong>
+        <span class="muted">FY {{ fy_current }} · {{ current_quarter }}</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============================= MAIN ============================== -->
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="sidebarToggle" title="Toggle sidebar" aria-label="Toggle sidebar">☰</button>
+
+      <div class="topbar-title">
+        <h1>{% block heading %}Dashboard{% endblock %}</h1>
+        <span class="crumb muted">
+          Fiscal Year {{ fy_current }} · <span class="bs-inline" title="Today in Bikram Sambat">{{ bs_today }}</span>
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="dateModeBtn" title="Toggle date display"
+                data-mode="both">Date: <b>BS + AD</b></button>
+
+        <button class="icon-btn" id="themeToggle" title="Toggle light / dark theme" aria-label="Toggle theme">
+          <span class="theme-icon">◐</span>
+        </button>
+
+        <div class="user-chip" title="{{ user.username }}">
+          <span class="avatar">{{ user.username|slice:":1"|upper }}</span>
+          <span class="user-name">{{ user.username }}</span>
+        </div>
+
+        <form method="post" action="{% url 'vendor:logout' %}" class="inline-form">
+          {% csrf_token %}
+          <button class="btn btn-ghost" type="submit">Logout</button>
+        </form>
+      </div>
+    </header>
+
+    {% if messages %}
+    <div class="messages">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}
+        <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+      <span>MLBSL Pro · ISP Branch, Vendor &amp; Invoice Management</span>
+      <span class="muted">Bikram Sambat calendar · {{ bs_today_ne }}</span>
+    </footer>
+  </div>
+</div>
+{% else %}
+  {% block auth %}{% endblock %}
+{% endif %}
+
+<script src="{% static 'vendor/js/bs-data.js' %}"></script>
+<script src="{% static 'vendor/js/theme.js' %}"></script>
+<script src="{% static 'vendor/js/bs-calendar.js' %}"></script>
+<script src="{% static 'vendor/js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

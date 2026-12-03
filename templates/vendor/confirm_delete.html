@@ -1,0 +1,26 @@
+{% extends "vendor/base.html" %}
+
+{% block title %}{{ title|default:"Confirm" }}{% endblock %}
+{% block heading %}{{ title|default:"Confirm Delete" }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:640px">
+  <div class="card-head">
+    <div><h2>Delete this record?</h2>
+      <div class="sub">This action cannot be undone</div></div>
+    <span class="badge badge-red">Danger</span>
+  </div>
+  <div class="card-body">
+    <p style="font-size:16px; font-weight:600">{{ label|default:object }}</p>
+    <p class="muted">Related invoices (if any) keep this record safe — it will be blocked from deletion while in use.</p>
+
+    <form method="post" data-confirm="Really delete this record?">
+      {% csrf_token %}
+      <div class="page-actions" style="margin-top:8px">
+        <button class="btn btn-danger" type="submit">Yes, Delete</button>
+        <a class="btn btn-outline" href="javascript:history.back()">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

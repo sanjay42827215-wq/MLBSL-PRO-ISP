@@ -1,0 +1,107 @@
+{# Shared GET filter bar. Uses `filters` from the view context. #}
+<form class="filters" method="get" action="">
+  <input type="hidden" name="page" value="1">
+
+  <div class="field">
+    <label for="f_year">Filter Year</label>
+    <select name="year" id="f_year" class="form-control">
+      <option value="">All Years</option>
+      {% for y in years %}
+      <option value="{{ y }}" {% if filters.year == y %}selected{% endif %}>{{ y }} BS</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="f_quarter">Quarter</label>
+    <select name="quarter" id="f_quarter" class="form-control">
+      <option value="">All Quarters</option>
+      {% for code, label in quarter_choices %}
+      <option value="{{ code }}" {% if filters.quarter == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="f_branch">Branch</label>
+    <select name="branch" id="f_branch" class="form-control">
+      <option value="">All Branches</option>
+      {% for b in branches %}
+      <option value="{{ b.pk }}" {% if filters.branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="f_vtype">Vendor Type</label>
+    <select name="vendor_type" id="f_vtype" class="form-control">
+      <option value="">All Types</option>
+      {% for t in vendor_types %}
+      <option value="{{ t.pk }}" {% if filters.vendor_type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="f_vendor">Vendor</label>
+    <select name="vendor" id="f_vendor" class="form-control">
+      <option value="">All Vendors</option>
+      {% for v in vendor_list %}
+      <option value="{{ v.pk }}" {% if filters.vendor == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="field wide">
+    <label for="f_q">Search</label>
+    <input type="text" name="q" id="f_q" class="form-control" value="{{ filters.q }}"
+           placeholder="Vendor, invoice no, branch, remark...">
+  </div>
+
+  <div class="field bs-field">
+    <input type="hidden" name="period_from" id="id_period_from" class="bs-date-value" value="{{ filters.period_from }}">
+    {% include "vendor/partials/bs_field.html" with label="Period From" field_id="id_period_from" value=filters.period_from only %}
+  </div>
+
+  <div class="field bs-field">
+    <input type="hidden" name="period_to" id="id_period_to" class="bs-date-value" value="{{ filters.period_to }}">
+    {% include "vendor/partials/bs_field.html" with label="Period To" field_id="id_period_to" value=filters.period_to only %}
+  </div>
+
+  <div class="field bs-field">
+    <input type="hidden" name="pay_from" id="id_pay_from" class="bs-date-value" value="{{ filters.pay_from }}">
+    {% include "vendor/partials/bs_field.html" with label="Pay Date From" field_id="id_pay_from" value=filters.pay_from only %}
+  </div>
+
+  <div class="field bs-field">
+    <input type="hidden" name="pay_to" id="id_pay_to" class="bs-date-value" value="{{ filters.pay_to }}">
+    {% include "vendor/partials/bs_field.html" with label="Pay Date To" field_id="id_pay_to" value=filters.pay_to only %}
+  </div>
+
+  <div class="field">
+    <label for="f_status">Status</label>
+    <select name="status" id="f_status" class="form-control">
+      <option value="">Any status</option>
+      <option value="paid" {% if filters.status == "paid" %}selected{% endif %}>Paid</option>
+      <option value="partial" {% if filters.status == "partial" %}selected{% endif %}>Partial</option>
+      <option value="unpaid" {% if filters.status == "unpaid" %}selected{% endif %}>Unpaid</option>
+    </select>
+  </div>
+
+  <div class="filter-actions">
+    <button class="btn" type="submit">Apply Filters</button>
+    <a class="btn btn-outline" href="{{ request.path }}">Reset</a>
+  </div>
+</form>
+
+{% if filters.year or filters.quarter or filters.branch or filters.vendor_type or filters.vendor or filters.q or filters.period_from or filters.pay_from or filters.pay_to or filters.period_to %}
+<div class="active-filters">
+  {% if filters.year %}<span class="chip">Year: {{ filters.year }}</span>{% endif %}
+  {% if filters.quarter %}<span class="chip">Quarter: {{ filters.quarter }}</span>{% endif %}
+  {% if filters.branch %}<span class="chip">Branch filter active</span>{% endif %}
+  {% if filters.vendor_type %}<span class="chip">Vendor type filter active</span>{% endif %}
+  {% if filters.q %}<span class="chip">Search: “{{ filters.q }}”</span>{% endif %}
+  {% if filters.period_from or filters.period_to %}<span class="chip">Period: {{ filters.period_from|default:"…" }} → {{ filters.period_to|default:"…" }}</span>{% endif %}
+  {% if filters.pay_from or filters.pay_to %}<span class="chip">Pay date: {{ filters.pay_from|default:"…" }} → {{ filters.pay_to|default:"…" }}</span>{% endif %}
+</div>
+{% endif %}

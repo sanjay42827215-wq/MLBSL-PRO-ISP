@@ -1,0 +1,3 @@
+{% if inv.status == "paid" %}<span class="badge badge-green">Paid</span>
+{% elif inv.status == "partial" %}<span class="badge badge-amber">Partial</span>
+{% else %}<span class="badge badge-red">Unpaid</span>{% endif %}

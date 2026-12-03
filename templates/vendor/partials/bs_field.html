@@ -1,0 +1,18 @@
+{# Nepali (BS) date field. Params: label, field_id, value(hidden ISO AD), name, quarter_hint #}
+<label for="{{ field_id }}_text">{{ label }}{% if required %} <span class="req">*</span>{% endif %}</label>
+{% if name %}<input type="hidden" name="{{ name }}" id="{{ field_id }}" class="bs-date-value" value="{{ value|default:'' }}">{% endif %}
+<div class="bs-input-wrap">
+  <input type="text"
+         id="{{ field_id }}_text"
+         class="form-control bs-date-input"
+         data-for="{{ field_id }}"
+         value=""
+         placeholder="BS yyyy-mm-dd"
+         autocomplete="off"
+         spellcheck="false">
+  <button type="button" class="bs-pick-btn" data-pick="{{ field_id }}" title="Open Nepali calendar">🗓</button>
+</div>
+<div class="bs-hint">
+  AD: <b class="bs-ad-hint" data-for="{{ field_id }}">{{ value|default:'-' }}</b>
+  {% if quarter_hint %} · <b class="bs-quarter-hint" data-for="{{ field_id }}"></b>{% endif %}
+</div>

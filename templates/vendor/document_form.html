@@ -1,0 +1,90 @@
+{% extends "vendor/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-actions no-print">
+  <a class="btn btn-outline" href="{% url 'vendor:document_list' %}">← Back to Documents</a>
+  {% if object %}
+  <a class="btn btn-outline" href="{{ object.file.url }}" target="_blank" rel="noopener">📎 Open current file</a>
+  {% endif %}
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="nonfield">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>1 · Document</h2>
+        <div class="sub">Title, category and the file itself (PDF, image, DOCX...)</div>
+      </div>
+      <span class="badge badge-blue">Nepali date · file upload</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field span-2">
+          <label>Title <span class="req">*</span></label>
+          {{ form.title }}
+          {{ form.title.errors }}
+        </div>
+        <div class="field">
+          <label>Document Type <span class="req">*</span></label>
+          {{ form.doc_type }}
+          {{ form.doc_type.errors }}
+        </div>
+        <div class="field span-2">
+          <label>File <span class="req">*</span></label>
+          {{ form.file }}
+          {% if object %}<span class="help">Current file: <a href="{{ object.file.url }}" target="_blank">{{ object.file.name }}</a> — choose a new file only to replace it.</span>{% endif %}
+          {{ form.file.errors }}
+        </div>
+        <div class="field">
+          <label>Description</label>
+          {{ form.description }}
+          {{ form.description.errors }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>2 · Link &amp; Date</h2>
+        <div class="sub">At least one of Branch or Vendor must be selected · date uses the Nepali calendar</div>
+      </div>
+      <span class="badge badge-blue">FY auto-derived</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field">
+          <label>Branch</label>
+          {{ form.branch }}
+          {{ form.branch.errors }}
+        </div>
+        <div class="field">
+          <label>Vendor</label>
+          {{ form.vendor }}
+          {{ form.vendor.errors }}
+        </div>
+        <div class="field bs-field">
+          {{ form.doc_date }}
+          {% include "vendor/partials/bs_field.html" with label="Document Date" field_id="id_doc_date" quarter_hint=True %}
+          {{ form.doc_date.errors }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-actions no-print">
+    <button class="btn" type="submit">{% if object %}Save Changes{% else %}Upload Document{% endif %}</button>
+    <a class="btn btn-outline" href="{% url 'vendor:document_list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "vendor/base.html" %}
+{% load humanize %}
+
+{% block title %}Invoice Register{% endblock %}
+{% block heading %}Invoice Register{% endblock %}
+
+{% block content %}
+<div class="page-actions no-print">
+  <a class="btn btn-success" href="{% url 'vendor:invoice_create' %}">+ New Invoice Entry</a>
+  <span class="spacer"></span>
+  <a class="btn btn-outline" href="{% url 'vendor:invoice_export' %}?{{ request.GET.urlencode }}">⤓ Export CSV</a>
+  <a class="btn btn-outline" href="{% url 'vendor:report' %}?{{ request.GET.urlencode }}">◫ Quarterly Report</a>
+</div>
+
+<div class="card no-print">
+  <div class="card-head">
+    <div>
+      <h2>Filters</h2>
+      <div class="sub">Filter by fiscal year, quarter, branch, vendor type, period &amp; payment dates</div>
+    </div>
+    <span class="badge badge-blue">Today: {{ today_bs }}</span>
+  </div>
+  <div class="card-body">
+    {% include "vendor/partials/filters.html" %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h2>Register Entries</h2>
+      <div class="sub">Showing {{ rows|length }} of {{ totals.count }} filtered entr{{ totals.count|pluralize:"y,ies" }}</div>
+    </div>
+    <div class="toolbar">
+      <span class="badge">FY {{ filters.year|default:"All" }}</span>
+      <span class="badge badge-purple">{{ filters.quarter|default:"All quarters" }}</span>
+    </div>
+  </div>
+
+  <div class="summary-strip">
+    <div class="item"><span>Records</span><b>{{ totals.count }}</b></div>
+    <div class="item"><span>Total Amount</span><b>र {{ totals.amount|floatformat:2|intcomma }}</b></div>
+    <div class="item"><span>Pay Amount</span><b>र {{ totals.paid|floatformat:2|intcomma }}</b></div>
+    <div class="item"><span>Balance</span><b>र {{ totals.balance|floatformat:2|intcomma }}</b></div>
+  </div>
+
+  <div class="card-body tight">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="col-sn">S.N</th>
+            <th>Branch</th>
+            <th>Vendor Type</th>
+            <th>Vendor Name</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Pay Freq.</th>
+            <th class="num">Amount</th>
+            <th>Invoice No</th>
+            <th>Pay Date (From → To)</th>
+            <th class="num">Pay Amount</th>
+            <th>Upload Invoice</th>
+            <th>Remark</th>
+            <th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inv in rows %}
+          <tr>
+            <td class="col-sn">{{ start_index|add:forloop.counter }}</td>
+            <td class="nowrap">{{ inv.branch.name }}</td>
+            <td><span class="badge badge-purple">{{ inv.vendor.vendor_type.name }}</span></td>
+            <td><a class="row-link" href="{% url 'vendor:invoice_update' inv.pk %}">{{ inv.vendor.name }}</a>
+              <span class="bs-inline-block">{{ inv.fiscal_year }} · {{ inv.quarter }}</span></td>
+            <td class="nowrap">
+              <span class="ad-part">{{ inv.from_date|date:"Y-m-d" }}</span>
+              <span class="bs-inline-block bs-part">{{ inv.from_date_bs }}</span>
+            </td>
+            <td class="nowrap">
+              <span class="ad-part">{{ inv.to_date|date:"Y-m-d" }}</span>
+              <span class="bs-inline-block bs-part">{{ inv.to_date_bs }}</span>
+            </td>
+            <td><span class="badge">{{ inv.get_pay_frequency_display }}</span></td>
+            <td class="num"><b>{{ inv.amount|floatformat:2|intcomma }}</b></td>
+            <td class="nowrap">{{ inv.invoice_no|default:"—" }}</td>
+            <td class="nowrap">
+              {% if inv.pay_date_from %}
+                <span class="ad-part">{{ inv.pay_date_from|date:"Y-m-d" }}</span>
+                <span class="bs-inline-block bs-part">{{ inv.pay_date_from_bs }}{% if inv.pay_date_to %} → {{ inv.pay_date_to_bs }}{% endif %}</span>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td class="num">
+              {{ inv.pay_amount|floatformat:2|intcomma }}
+              <span class="bs-inline-block">bal {{ inv.balance|floatformat:2|intcomma }}</span>
+            </td>
+            <td>
+              {% if inv.upload_invoice %}
+                <a class="file-link" href="{{ inv.upload_invoice.url }}" target="_blank" rel="noopener">📎 Open</a>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td class="muted" title="{{ inv.remark }}">{{ inv.remark|truncatechars:32|default:"—" }}</td>
+            <td class="no-print">
+              <div class="actions">
+                <a class="btn btn-outline btn-sm" href="{% url 'vendor:invoice_update' inv.pk %}">Edit</a>
+                <a class="btn btn-outline btn-sm" data-confirm="Delete entry {{ inv.invoice_no|default:inv.pk }}?"
+                   href="{% url 'vendor:invoice_delete' inv.pk %}">Del</a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="14">
+              <div class="empty">
+                <div class="big">▤</div>
+                <p>No invoice entries match the current filters.</p>
+                <a class="btn" href="{% url 'vendor:invoice_create' %}">Add invoice entry</a>
+                &nbsp;<a class="btn btn-outline" href="{{ request.path }}">Clear filters</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "vendor/partials/pagination.html" %}
+  </div>
+</div>
+{% endblock %}

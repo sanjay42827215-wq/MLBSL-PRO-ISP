@@ -1,0 +1,71 @@
+{% extends "vendor/base.html" %}
+{% load humanize %}
+{% load vendor_extras %}
+
+{% block title %}Vendors{% endblock %}
+{% block heading %}Vendors{% endblock %}
+
+{% block content %}
+<div class="page-actions no-print">
+  <a class="btn btn-success" href="{% url 'vendor:vendor_create' %}">+ Add Vendor</a>
+  <span class="spacer"></span>
+  <form method="get" class="toolbar">
+    <input class="form-control" style="width:210px" type="text" name="q" value="{{ filters.q }}" placeholder="Search vendor...">
+    <select class="form-control" style="width:190px" name="vendor_type">
+      <option value="">All vendor types</option>
+      {% for t in vendor_types %}
+      <option value="{{ t.pk }}" {% if filters.vendor_type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-outline" type="submit">Search</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><h2>All Vendors</h2><div class="sub">{{ rows|length }} vendor{{ rows|length|pluralize }} on record</div></div>
+  </div>
+  <div class="card-body tight">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="col-sn">S.N</th><th>Vendor Name</th><th>Vendor Type</th>
+            <th>Contact</th><th>Phone</th><th>PAN/VAT</th>
+            <th class="num">Entries</th><th class="num">Total Billed</th>
+            <th>Status</th><th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in rows %}
+          <tr>
+            <td class="col-sn">{{ forloop.counter }}</td>
+            <td class="row-link">{{ v.name }}
+              <span class="bs-inline-block">{{ v.address|default:"" }}</span></td>
+            <td><span class="badge badge-purple">{{ v.vendor_type.name }}</span></td>
+            <td class="muted">{{ v.contact_person|default:"—" }}</td>
+            <td class="muted nowrap">{{ v.phone|default:"—" }}</td>
+            <td class="muted">{{ v.pan_vat|default:"—" }}</td>
+            <td class="num">{{ v.n }}</td>
+            <td class="num">{{ v.total|floatformat:2|intcomma|default:"0.00" }}</td>
+            <td>{% if v.is_active %}<span class="badge badge-green">Active</span>
+                {% else %}<span class="badge badge-red">Inactive</span>{% endif %}</td>
+            <td class="no-print">
+              <div class="actions">
+                <a class="btn btn-outline btn-sm" href="{% url 'vendor:vendor_update' v.pk %}">Edit</a>
+                <a class="btn btn-outline btn-sm" data-confirm="Delete vendor {{ v.name }}?"
+                   href="{% url 'vendor:vendor_delete' v.pk %}">Del</a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="10"><div class="empty"><div class="big">◍</div>
+            <p>No vendors match your search.</p>
+            <a class="btn" href="{% url 'vendor:vendor_create' %}">Add first vendor</a></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

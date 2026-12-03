@@ -1,0 +1,37 @@
+{% extends "vendor/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-actions no-print">
+  <a class="btn btn-outline" href="{% url 'vendor:vendor_type_list' %}">← Back to Vendor Types</a>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><h2>{% if object %}Edit{% else %}New{% endif %} Vendor Type</h2>
+      <div class="sub">e.g. Bandwidth / IP Link, Office Rent, Maintenance &amp; AMC</div></div>
+  </div>
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% if form.non_field_errors %}<div class="nonfield">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid">
+        {% for field in form %}
+        <div class="field {% if field.name == 'description' %}span-2{% endif %}">
+          <label>{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="page-actions" style="margin-top:18px">
+        <button class="btn" type="submit">{% if object %}Save Changes{% else %}Create Vendor Type{% endif %}</button>
+        <a class="btn btn-outline" href="{% url 'vendor:vendor_type_list' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

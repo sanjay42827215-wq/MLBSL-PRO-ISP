@@ -1,0 +1,22 @@
+// DOM stands for Document Object Model. It represents an HTML page as a
+// tree of objects. It allows JavaScript to read and change webpage content.
+
+// console.log(window);
+
+// selection methods
+// getElementById
+// getElementsByClassName
+// getElementsByTagName
+
+// let element = document.getElementById("heading");
+// element.innerText = "Welcome to our coding class";
+
+document.addEventListener("DOMContentLoaded", () => {
+    // Select all elements with the class name 'my-text'
+    const paragraphs = document.querySelectorAll(".my-text");
+
+    // Change each paragraph's color to green
+    paragraphs.forEach((paragraph) => {
+        paragraph.style.color = "green";
+    });
+});

@@ -1,0 +1,195 @@
+{% extends "vendor/base.html" %}
+{% load humanize %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-actions no-print">
+  <a class="btn btn-outline" href="{% url 'vendor:invoice_list' %}">← Back to Register</a>
+  <span class="spacer"></span>
+  {% if object %}
+  <a class="btn btn-outline btn-danger" data-confirm="Delete this invoice entry?"
+     href="{% url 'vendor:invoice_delete' object.pk %}">Delete</a>
+  {% endif %}
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="nonfield">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <!-- ===================== identification ===================== -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>1 · Branch &amp; Vendor</h2>
+        <div class="sub">Which branch booked the expense and which vendor it belongs to</div>
+      </div>
+      <span class="badge badge-blue">FY {{ fy_current }} · {{ current_quarter }}</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field">
+          <label>Branch <span class="req">*</span></label>
+          {{ form.branch }}
+          {{ form.branch.errors }}
+        </div>
+
+        <div class="field">
+          <label for="id_vendor_type_filter">Vendor Type</label>
+          <select id="id_vendor_type_filter" class="form-control">
+            <option value="">All vendor types</option>
+            {% for t in vendor_types %}
+            <option value="{{ t.pk }}">{{ t.name }}</option>
+            {% endfor %}
+          </select>
+          <span class="help">Filters the vendor list below.</span>
+        </div>
+
+        <div class="field">
+          <label>Vendor Name <span class="req">*</span></label>
+          <select name="vendor" id="id_vendor" class="form-control">
+            {% for v in vendor_list %}
+            <option value="{{ v.pk }}" data-type="{{ v.vendor_type_id }}"
+              {% if form.vendor.value == v.pk|stringformat:"s" %}selected{% endif %}>
+              {{ v.name }} · {{ v.vendor_type.name }}
+            </option>
+            {% endfor %}
+          </select>
+          {{ form.vendor.errors }}
+          <span class="help">No vendor yet? <a href="{% url 'vendor:vendor_create' %}" target="_blank">Add a vendor</a>.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== service period ===================== -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>2 · Service Period</h2>
+        <div class="sub">From / To dates are entered in the Nepali (Bikram Sambat) calendar</div>
+      </div>
+      <span class="badge badge-purple">Nepali Calendar</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field bs-field">
+          {{ form.from_date }}
+          {% include "vendor/partials/bs_field.html" with label="From" field_id="id_from_date" quarter_hint=True %}
+          {{ form.from_date.errors }}
+        </div>
+
+        <div class="field bs-field">
+          {{ form.to_date }}
+          {% include "vendor/partials/bs_field.html" with label="To" field_id="id_to_date" quarter_hint=True %}
+          {{ form.to_date.errors }}
+        </div>
+
+        <div class="field">
+          <label>Quarter Entry</label>
+          {{ form.quarter }}
+          <span class="help">Auto-set from the “From” date · <b id="id_fiscal_year_display">{{ fy_current }}</b></span>
+          {{ form.quarter.errors }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== billing ===================== -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>3 · Billing</h2>
+        <div class="sub">Pay frequency and invoiced amount</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field">
+          <label>Pay Frequency</label>
+          {{ form.pay_frequency }}
+          {{ form.pay_frequency.errors }}
+        </div>
+        <div class="field">
+          <label>Amount <span class="req">*</span></label>
+          {{ form.amount }}
+          {{ form.amount.errors }}
+        </div>
+        <div class="field">
+          <label>Invoice No</label>
+          {{ form.invoice_no }}
+          {{ form.invoice_no.errors }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== payment ===================== -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>4 · Payment</h2>
+        <div class="sub">Pay date window (From → To) and the amount actually paid</div>
+      </div>
+      <span class="badge" id="paySummary">—</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field bs-field">
+          {{ form.pay_date_from }}
+          {% include "vendor/partials/bs_field.html" with label="Pay Date From" field_id="id_pay_date_from" %}
+          {{ form.pay_date_from.errors }}
+        </div>
+        <div class="field bs-field">
+          {{ form.pay_date_to }}
+          {% include "vendor/partials/bs_field.html" with label="Pay Date To" field_id="id_pay_date_to" %}
+          {{ form.pay_date_to.errors }}
+        </div>
+        <div class="field">
+          <label>Pay Amount</label>
+          {{ form.pay_amount }}
+          {{ form.pay_amount.errors }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== documents ===================== -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>5 · Document &amp; Remark</h2>
+        <div class="sub">Upload the scanned invoice and add any note</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="field">
+          <label>Upload Invoice</label>
+          {{ form.upload_invoice }}
+          {% if object and object.upload_invoice %}
+            <span class="help">Current file: <a href="{{ object.upload_invoice.url }}" target="_blank">{{ object.upload_invoice.name }}</a></span>
+          {% endif %}
+          {{ form.upload_invoice.errors }}
+        </div>
+        <div class="field span-2">
+          <label>Remark</label>
+          {{ form.remark }}
+          {{ form.remark.errors }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-actions no-print">
+    <button class="btn" type="submit">{% if object %}Save Changes{% else %}Save Entry{% endif %}</button>
+    <a class="btn btn-outline" href="{% url 'vendor:invoice_list' %}">Cancel</a>
+    <span class="spacer"></span>
+    <span class="muted" style="font-size:12.5px">Dates are stored in English (AD) and displayed in Nepali (BS).</span>
+  </div>
+</form>
+{% endblock %}

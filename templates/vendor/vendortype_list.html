@@ -1,0 +1,52 @@
+{% extends "vendor/base.html" %}
+{% load humanize %}
+
+{% block title %}Vendor Types{% endblock %}
+{% block heading %}Vendor Types{% endblock %}
+
+{% block content %}
+<div class="page-actions no-print">
+  <a class="btn btn-success" href="{% url 'vendor:vendor_type_create' %}">+ Add Vendor Type</a>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><h2>All Vendor Types</h2><div class="sub">Categories used to group vendors</div></div>
+  </div>
+  <div class="card-body tight">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="col-sn">S.N</th><th>Type Name</th><th>Description</th>
+            <th class="num">Vendors</th><th>Status</th><th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in rows %}
+          <tr>
+            <td class="col-sn">{{ forloop.counter }}</td>
+            <td><span class="badge badge-purple">{{ t.name }}</span></td>
+            <td class="muted">{{ t.description|default:"—" }}</td>
+            <td class="num">{{ t.n }}</td>
+            <td>{% if t.is_active %}<span class="badge badge-green">Active</span>
+                {% else %}<span class="badge badge-red">Inactive</span>{% endif %}</td>
+            <td class="no-print">
+              <div class="actions">
+                <a class="btn btn-outline btn-sm" href="{% url 'vendor:vendor_type_update' t.pk %}">Edit</a>
+                <a class="btn btn-outline btn-sm" data-confirm="Delete vendor type {{ t.name }}?"
+                   href="{% url 'vendor:vendor_type_delete' t.pk %}">Del</a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6"><div class="empty"><div class="big">⬚</div>
+            <p>No vendor types yet.</p>
+            <a class="btn" href="{% url 'vendor:vendor_type_create' %}">Add vendor type</a></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
