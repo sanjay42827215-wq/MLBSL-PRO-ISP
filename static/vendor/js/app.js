@@ -6,6 +6,9 @@
   function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
   document.addEventListener('DOMContentLoaded', function () {
+    $all('.my-text').forEach(function (el) {
+      el.style.color = 'green';
+    });
 
     /* ---------------- sidebar ---------------- */
     var sidebar = document.getElementById('sidebar');
